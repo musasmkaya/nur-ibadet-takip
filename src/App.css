@@ -537,7 +537,7 @@
 
 .quran-mode-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: 6px;
   border-bottom: 1px solid var(--line);
   background: #f7f9f7;
@@ -722,6 +722,45 @@
   line-height: 1.55;
 }
 
+.transliteration-panel {
+  border-top: 1px solid var(--line);
+}
+
+.transliteration-note {
+  margin: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid #d6b273;
+  border-radius: 0 9px 9px 0;
+  color: #718179;
+  background: #faf8f1;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.transliteration-ayah {
+  position: relative;
+  padding: 16px 16px 14px 48px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+
+.transliteration-ayah:last-child {
+  border-bottom: 0;
+}
+
+.transliteration-ayah.active {
+  background: #f4f8f5;
+}
+
+.latin-reading {
+  margin: 0 0 8px;
+  color: var(--green-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
 .loading-panel {
   padding: 30px;
   color: #87968f;
@@ -823,6 +862,13 @@
 
 .juz-panel {
   padding: 14px 12px;
+}
+
+@media (max-width: 360px) {
+  .quran-mode-tabs button {
+    gap: 3px;
+    font-size: 10px;
+  }
 }
 
 .kaza-head {

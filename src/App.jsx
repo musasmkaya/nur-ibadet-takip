@@ -8,6 +8,7 @@ import {
   CircleUserRound,
   Clock3,
   Headphones,
+  Languages,
   MapPin,
   MoonStar,
   Pause,
@@ -71,7 +72,7 @@ function App() {
   const [quranMode, setQuranMode] = useState('read')
   const [surahSearch, setSurahSearch] = useState('')
   const [surahData, setSurahData] = useState(null)
-  const [surahLoading, setSurahLoading] = useState(false)
+  const [surahLoadedFor, setSurahLoadedFor] = useState(0)
   const [currentAyah, setCurrentAyah] = useState(1)
   const [isPlaying, setIsPlaying] = useState(false)
   const [reciter, setReciter] = useState('Alafasy')
@@ -95,15 +96,13 @@ function App() {
 
   useEffect(() => {
     let cancelled = false
-    setSurahLoading(true)
-    setSurahData(null)
 
-    fetch(`https://api.alquran.cloud/v1/surah/${selectedSurah}/editions/quran-uthmani,tr.diyanet`)
+    fetch(`https://api.alquran.cloud/v1/surah/${selectedSurah}/editions/quran-uthmani,tr.diyanet,en.transliteration`)
       .then((response) => response.json())
       .then((payload) => {
-        if (cancelled || payload.code !== 200) return
-        const arabic = payload.data?.[0]
-        const turkish = payload.data?.[1]
+        if (payload.code !== 200) throw new Error('Sure bilgisi alınamadı')
+        if (cancelled) return
+        const [arabic, turkish, transliteration] = payload.data || []
         if (!arabic) return
         setSurahData({
           name: arabic.englishName,
@@ -112,6 +111,7 @@ function App() {
             number: ayah.numberInSurah,
             arabic: ayah.text,
             turkish: turkish?.ayahs?.[index]?.text || '',
+            transliteration: transliteration?.ayahs?.[index]?.text || '',
           })),
         })
         setCurrentAyah(1)
@@ -122,25 +122,27 @@ function App() {
           turkishName: surahs[selectedSurah - 1]?.[0] || `Sure ${selectedSurah}`,
           ayahs: selectedSurah === 1
             ? [
-                { number: 1, arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', turkish: 'Rahman ve Rahim olan Allah’ın adıyla.' },
-                { number: 2, arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.' },
-                { number: 3, arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', turkish: 'O Rahman ve Rahim’dir.' },
-                { number: 4, arabic: 'مَالِكِ يَوْمِ الدِّينِ', turkish: 'Din gününün sahibidir.' },
-                { number: 5, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', turkish: 'Yalnız Sana kulluk eder ve yalnız Senden yardım dileriz.' },
-                { number: 6, arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', turkish: 'Bizi dosdoğru yola ulaştır.' },
-                { number: 7, arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', turkish: 'Nimet verdiğin kimselerin yoluna; gazaba uğramışların veya sapmışların yoluna değil.' },
+                { number: 1, arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', transliteration: 'Bismillâhirrahmânirrahîm', turkish: 'Rahman ve Rahim olan Allah’ın adıyla.' },
+                { number: 2, arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', transliteration: 'Elhamdü lillâhi rabbil âlemîn', turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.' },
+                { number: 3, arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', transliteration: 'Errahmânirrahîm', turkish: 'O Rahman ve Rahim’dir.' },
+                { number: 4, arabic: 'مَالِكِ يَوْمِ الدِّينِ', transliteration: 'Mâliki yevmiddîn', turkish: 'Din gününün sahibidir.' },
+                { number: 5, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', transliteration: 'İyyâke na’büdü ve iyyâke neste’în', turkish: 'Yalnız Sana kulluk eder ve yalnız Senden yardım dileriz.' },
+                { number: 6, arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', transliteration: 'İhdinassırâtal müstakîm', turkish: 'Bizi dosdoğru yola ulaştır.' },
+                { number: 7, arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', transliteration: 'Sırâtallezîne en’amte aleyhim, ğayril mağdûbi aleyhim veleddâllîn', turkish: 'Nimet verdiğin kimselerin yoluna; gazaba uğramışların veya sapmışların yoluna değil.' },
               ]
             : [],
         })
       })
       .finally(() => {
-        if (!cancelled) setSurahLoading(false)
+        if (!cancelled) setSurahLoadedFor(selectedSurah)
       })
 
     return () => {
       cancelled = true
     }
   }, [selectedSurah])
+
+  const surahLoading = surahLoadedFor !== selectedSurah
 
   useEffect(() => {
     if (!navigator.geolocation) return
@@ -410,6 +412,9 @@ function App() {
               <button className={quranMode === 'read' ? 'active' : ''} onClick={() => setQuranMode('read')}>
                 <BookOpen size={15} /> Oku
               </button>
+              <button className={quranMode === 'transliteration' ? 'active' : ''} onClick={() => setQuranMode('transliteration')}>
+                <Languages size={15} /> Okunuş
+              </button>
               <button className={quranMode === 'listen' ? 'active' : ''} onClick={() => setQuranMode('listen')}>
                 <Headphones size={15} /> Dinle
               </button>
@@ -488,6 +493,30 @@ function App() {
                     {ayah.turkish && <p className="turkish">{ayah.turkish}</p>}
                   </article>
                 ))}
+              </div>
+            )}
+
+            {quranMode === 'transliteration' && (
+              <div className="transliteration-panel">
+                <div className="transliteration-note">
+                  Latin harfli okunuş, Arapça metni takip etmeye yardımcı olur. Doğru telaffuz için Arapça metin ve ehil bir okuyucudan destek almanız önerilir.
+                </div>
+                {surahLoading && <div className="loading-panel">Okunuş yükleniyor...</div>}
+                {!surahLoading && surahData?.ayahs?.length > 0 && surahData.ayahs.map((ayah) => (
+                  <article
+                    className={currentAyah === ayah.number ? 'transliteration-ayah active' : 'transliteration-ayah'}
+                    key={ayah.number}
+                    onClick={() => setCurrentAyah(ayah.number)}
+                  >
+                    <div className="ayah-number">{ayah.number}</div>
+                    <p className="arabic">{ayah.arabic}</p>
+                    <p className="latin-reading" lang="tr">{ayah.transliteration || 'Bu ayetin Latin harfli okunuşu şu anda yüklenemedi.'}</p>
+                    {ayah.turkish && <p className="turkish">{ayah.turkish}</p>}
+                  </article>
+                ))}
+                {!surahLoading && !surahData?.ayahs?.length && (
+                  <div className="loading-panel">Bu sure için okunuş bilgisi şu anda alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>
+                )}
               </div>
             )}
 
