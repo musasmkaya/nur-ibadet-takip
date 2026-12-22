@@ -410,7 +410,7 @@ function App() {
           <section className="quran-reader">
             <div className="quran-mode-tabs">
               <button className={quranMode === 'read' ? 'active' : ''} onClick={() => setQuranMode('read')}>
-                <BookOpen size={15} /> Oku
+                <BookOpen size={15} /> Arapça
               </button>
               <button className={quranMode === 'transliteration' ? 'active' : ''} onClick={() => setQuranMode('transliteration')}>
                 <Languages size={15} /> Okunuş
@@ -499,7 +499,7 @@ function App() {
             {quranMode === 'transliteration' && (
               <div className="transliteration-panel">
                 <div className="transliteration-note">
-                  Latin harfli okunuş, Arapça metni takip etmeye yardımcı olur. Doğru telaffuz için Arapça metin ve ehil bir okuyucudan destek almanız önerilir.
+                  Bu panelde yalnızca Latin harfli okunuş yer alır. Arapça harfleri görmek için Arapça paneline geçin. Telaffuzu doğru öğrenmek için ehil bir okuyucudan destek almanız önerilir.
                 </div>
                 {surahLoading && <div className="loading-panel">Okunuş yükleniyor...</div>}
                 {!surahLoading && surahData?.ayahs?.length > 0 && surahData.ayahs.map((ayah) => (
@@ -509,7 +509,6 @@ function App() {
                     onClick={() => setCurrentAyah(ayah.number)}
                   >
                     <div className="ayah-number">{ayah.number}</div>
-                    <p className="arabic">{ayah.arabic}</p>
                     <p className="latin-reading" lang="tr">{ayah.transliteration || 'Bu ayetin Latin harfli okunuşu şu anda yüklenemedi.'}</p>
                     {ayah.turkish && <p className="turkish">{ayah.turkish}</p>}
                   </article>
