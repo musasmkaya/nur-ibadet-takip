@@ -34,9 +34,56 @@ const prayerNames = [
 const tabs = [
   { id: 'today', label: 'Bugün', icon: Sun },
   { id: 'calendar', label: 'Takvim', icon: CalendarDays },
+  { id: 'three-months', label: '3 Aylar', icon: MoonStar },
   { id: 'quran', label: 'Kur’an', icon: BookOpen },
   { id: 'kaza', label: 'Kaza', icon: Clock3 },
 ]
+
+const threeMonths = [
+  { id: 'recep', label: 'Recep' },
+  { id: 'saban', label: 'Şaban' },
+  { id: 'ramazan', label: 'Ramazan' },
+]
+
+const fatihaReadings = [
+  'Bismillahirrahmanirrahim',
+  'Elhamdülillahi rabbil alemin',
+  'Errahmanirrahim',
+  'Maliki yevmiddin',
+  'İyyake na’budu ve iyyake nestein',
+  'İhdinessıratal müstakim',
+  'Sıratallezine enamte aleyhim gayril magdubi aleyhim veleddallin',
+]
+
+function formatTurkishReading(text) {
+  const reading = text
+    .replace(/[āâ]/gi, 'a')
+    .replace(/[īî]/gi, 'i')
+    .replace(/[ūû]/gi, 'u')
+    .replace(/[ḥḫ]/gi, 'h')
+    .replace(/[ṣ]/gi, 's')
+    .replace(/[ḍ]/gi, 'd')
+    .replace(/[ṭ]/gi, 't')
+    .replace(/[ẓḏ]/gi, 'z')
+    .replace(/[ṯ]/gi, 's')
+    .replace(/[š]/gi, 'ş')
+    .replace(/[ġ]/gi, 'g')
+    .replace(/[ʿʾʻʼ']/g, '')
+    .replace(/th/gi, 's')
+    .replace(/dh/gi, 'z')
+    .replace(/sh/gi, 'ş')
+    .replace(/kh/gi, 'h')
+    .replace(/gh/gi, 'g')
+    .replace(/\bq/gi, 'k')
+    .replace(/w/gi, 'v')
+    .replace(/j/gi, 'c')
+    .replace(/\balrra/gi, 'erra')
+    .replace(/([aeiou])\1+/gi, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return reading.charAt(0).toLocaleUpperCase('tr-TR') + reading.slice(1)
+}
 
 const surahs = [
   ['Fatiha', 'Açılış', 7], ['Bakara', 'İnek', 286], ['Ali İmran', 'İmran ailesi', 200],
@@ -58,6 +105,14 @@ function App() {
   const [fastDone, setFastDone] = useState(
     () => localStorage.getItem('fastDone') === 'true',
   )
+  const [threeMonthFast, setThreeMonthFast] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('threeMonthFast') || '{"recep":[],"saban":[],"ramazan":[]}')
+    } catch {
+      return { recep: [], saban: [], ramazan: [] }
+    }
+  })
+  const [selectedThreeMonth, setSelectedThreeMonth] = useState('recep')
   const [monthStart, setMonthStart] = useState(() => new Date())
   const [quranPages, setQuranPages] = useState(
     () => Number(localStorage.getItem('quranPages') || 84),
@@ -87,6 +142,10 @@ function App() {
   }, [fastDone])
 
   useEffect(() => {
+    localStorage.setItem('threeMonthFast', JSON.stringify(threeMonthFast))
+  }, [threeMonthFast])
+
+  useEffect(() => {
     localStorage.setItem('quranPages', String(quranPages))
   }, [quranPages])
 
@@ -111,7 +170,9 @@ function App() {
             number: ayah.numberInSurah,
             arabic: ayah.text,
             turkish: turkish?.ayahs?.[index]?.text || '',
-            transliteration: transliteration?.ayahs?.[index]?.text || '',
+            transliteration: selectedSurah === 1
+              ? fatihaReadings[index] || ''
+              : formatTurkishReading(transliteration?.ayahs?.[index]?.text || ''),
           })),
         })
         setCurrentAyah(1)
@@ -122,13 +183,13 @@ function App() {
           turkishName: surahs[selectedSurah - 1]?.[0] || `Sure ${selectedSurah}`,
           ayahs: selectedSurah === 1
             ? [
-                { number: 1, arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', transliteration: 'Bismillâhirrahmânirrahîm', turkish: 'Rahman ve Rahim olan Allah’ın adıyla.' },
-                { number: 2, arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', transliteration: 'Elhamdü lillâhi rabbil âlemîn', turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.' },
-                { number: 3, arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', transliteration: 'Errahmânirrahîm', turkish: 'O Rahman ve Rahim’dir.' },
-                { number: 4, arabic: 'مَالِكِ يَوْمِ الدِّينِ', transliteration: 'Mâliki yevmiddîn', turkish: 'Din gününün sahibidir.' },
-                { number: 5, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', transliteration: 'İyyâke na’büdü ve iyyâke neste’în', turkish: 'Yalnız Sana kulluk eder ve yalnız Senden yardım dileriz.' },
-                { number: 6, arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', transliteration: 'İhdinassırâtal müstakîm', turkish: 'Bizi dosdoğru yola ulaştır.' },
-                { number: 7, arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', transliteration: 'Sırâtallezîne en’amte aleyhim, ğayril mağdûbi aleyhim veleddâllîn', turkish: 'Nimet verdiğin kimselerin yoluna; gazaba uğramışların veya sapmışların yoluna değil.' },
+                { number: 1, arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', transliteration: fatihaReadings[0], turkish: 'Rahman ve Rahim olan Allah’ın adıyla.' },
+                { number: 2, arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', transliteration: fatihaReadings[1], turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.' },
+                { number: 3, arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', transliteration: fatihaReadings[2], turkish: 'O Rahman ve Rahim’dir.' },
+                { number: 4, arabic: 'مَالِكِ يَوْمِ الدِّينِ', transliteration: fatihaReadings[3], turkish: 'Din gününün sahibidir.' },
+                { number: 5, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', transliteration: fatihaReadings[4], turkish: 'Yalnız Sana kulluk eder ve yalnız Senden yardım dileriz.' },
+                { number: 6, arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', transliteration: fatihaReadings[5], turkish: 'Bizi dosdoğru yola ulaştır.' },
+                { number: 7, arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', transliteration: fatihaReadings[6], turkish: 'Nimet verdiğin kimselerin yoluna; gazaba uğramışların veya sapmışların yoluna değil.' },
               ]
             : [],
         })
@@ -262,6 +323,21 @@ function App() {
     playAyah(next)
   }
 
+  const toggleThreeMonthDay = (monthId, day) => {
+    setThreeMonthFast((daysByMonth) => {
+      const monthDays = daysByMonth[monthId] || []
+      const nextDays = monthDays.includes(day)
+        ? monthDays.filter((savedDay) => savedDay !== day)
+        : [...monthDays, day].sort((a, b) => a - b)
+      return { ...daysByMonth, [monthId]: nextDays }
+    })
+  }
+
+  const totalThreeMonthFasts = threeMonths.reduce(
+    (total, month) => total + (threeMonthFast[month.id]?.length || 0),
+    0,
+  )
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -382,16 +458,100 @@ function App() {
           </section>
 
           <section className="three-month">
-            <h2>Üç Aylık Süreç</h2>
-            <div className="month-progress">
-              {['Recep', 'Şaban', 'Ramazan'].map((month, index) => (
-                <div key={month}>
-                  <span>{index + 1}</span>
-                  <strong>{month}</strong>
-                  <div><i style={{ width: `${index === 1 ? 42 : index === 2 ? 18 : 68}%` }} /></div>
-                </div>
-              ))}
+            <div className="section-title">
+              <h2>Üç Aylar Oruç Takibi</h2>
+              <button onClick={() => setActiveTab('three-months')}>Takibi aç</button>
             </div>
+            <div className="month-progress">
+              {threeMonths.map((month, index) => {
+                const count = threeMonthFast[month.id]?.length || 0
+                return (
+                <div key={month.id}>
+                  <span>{index + 1}</span>
+                  <strong>{month.label} · {count}</strong>
+                  <div><i style={{ width: `${(count / 30) * 100}%` }} /></div>
+                </div>
+                )
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {activeTab === 'three-months' && (
+        <div className="page">
+          <section className="fasting-hero">
+            <div className="fasting-hero-icon"><MoonStar size={24} /></div>
+            <p>ÜÇ AYLAR</p>
+            <h1>Oruç Takibi</h1>
+            <div className="fasting-total">
+              <strong>{totalThreeMonthFasts}</strong>
+              <span>gün işaretlendi</span>
+            </div>
+            <div className="fasting-progress">
+              <i style={{ width: `${(totalThreeMonthFasts / 90) * 100}%` }} />
+            </div>
+          </section>
+
+          <p className="fasting-intro">
+            Recep, Şaban ve Ramazan aylarında tuttuğun oruç günlerini işaretle. Takip bilgileri bu cihazda saklanır.
+          </p>
+
+          <div className="fasting-month-tabs">
+            {threeMonths.map((month) => {
+              const count = threeMonthFast[month.id]?.length || 0
+              return (
+                <button
+                  className={selectedThreeMonth === month.id ? 'active' : ''}
+                  key={month.id}
+                  onClick={() => setSelectedThreeMonth(month.id)}
+                >
+                  <strong>{month.label}</strong>
+                  <span>{count} gün</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <section className="fasting-calendar">
+            <div className="section-title">
+              <div>
+                <h2>{threeMonths.find((month) => month.id === selectedThreeMonth)?.label}</h2>
+                <span>Oruç tuttuğun günlere dokun</span>
+              </div>
+              <strong>{threeMonthFast[selectedThreeMonth]?.length || 0}/30</strong>
+            </div>
+            <div className="fast-day-grid">
+              {Array.from({ length: 30 }, (_, index) => index + 1).map((day) => {
+                const selected = (threeMonthFast[selectedThreeMonth] || []).includes(day)
+                return (
+                  <button
+                    aria-label={`${day}. gün ${selected ? 'oruç işaretli' : 'oruç işaretle'}`}
+                    aria-pressed={selected}
+                    className={selected ? 'selected' : ''}
+                    key={day}
+                    onClick={() => toggleThreeMonthDay(selectedThreeMonth, day)}
+                  >
+                    {selected ? <Check size={16} /> : day}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="fasting-hint">Hicrî ay 29 veya 30 gün sürebilir; uygun olmayan günü boş bırakabilirsin.</p>
+          </section>
+
+          <section className="fasting-summary">
+            <h2>Üç Aylar Özeti</h2>
+            {threeMonths.map((month) => {
+              const count = threeMonthFast[month.id]?.length || 0
+              return (
+                <div className="fasting-summary-row" key={month.id}>
+                  <span>{month.label}</span>
+                  <div><i style={{ width: `${(count / 30) * 100}%` }} /></div>
+                  <strong>{count}</strong>
+                </div>
+              )
+            })}
           </section>
         </div>
       )}
