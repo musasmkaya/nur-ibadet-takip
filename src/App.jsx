@@ -20,6 +20,7 @@ import {
   Sunrise,
   Utensils,
 } from 'lucide-react'
+import { fatihaReadings, formatTurkishReading } from './quran-reading'
 import './App.css'
 
 const prayerNames = [
@@ -45,53 +46,36 @@ const threeMonths = [
   { id: 'ramazan', label: 'Ramazan' },
 ]
 
-const fatihaReadings = [
-  'Bismillahirrahmanirrahim',
-  'Elhamdülillahi rabbil alemin',
-  'Errahmanirrahim',
-  'Maliki yevmiddin',
-  'İyyake na’budu ve iyyake nestein',
-  'İhdinessıratal müstakim',
-  'Sıratallezine enamte aleyhim gayril magdubi aleyhim veleddallin',
-]
-
-function formatTurkishReading(text) {
-  const reading = text
-    .replace(/[āâ]/gi, 'a')
-    .replace(/[īî]/gi, 'i')
-    .replace(/[ūû]/gi, 'u')
-    .replace(/[ḥḫ]/gi, 'h')
-    .replace(/[ṣ]/gi, 's')
-    .replace(/[ḍ]/gi, 'd')
-    .replace(/[ṭ]/gi, 't')
-    .replace(/[ẓḏ]/gi, 'z')
-    .replace(/[ṯ]/gi, 's')
-    .replace(/[š]/gi, 'ş')
-    .replace(/[ġ]/gi, 'g')
-    .replace(/[ʿʾʻʼ']/g, '')
-    .replace(/th/gi, 's')
-    .replace(/dh/gi, 'z')
-    .replace(/sh/gi, 'ş')
-    .replace(/kh/gi, 'h')
-    .replace(/gh/gi, 'g')
-    .replace(/\bq/gi, 'k')
-    .replace(/w/gi, 'v')
-    .replace(/j/gi, 'c')
-    .replace(/\balrra/gi, 'erra')
-    .replace(/([aeiou])\1+/gi, '$1')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  return reading.charAt(0).toLocaleUpperCase('tr-TR') + reading.slice(1)
-}
-
 const surahs = [
-  ['Fatiha', 'Açılış', 7], ['Bakara', 'İnek', 286], ['Ali İmran', 'İmran ailesi', 200],
-  ['Nisa', 'Kadınlar', 176], ['Maide', 'Sofra', 120], ['En’am', 'Davarlı hayvanlar', 165],
-  ['A’raf', 'A’raf', 206], ['Enfal', 'Savaş ganimetleri', 75], ['Tevbe', 'Tevbe', 129],
-  ['Yunus', 'Yunus', 109], ['Hud', 'Hud', 123], ['Yusuf', 'Yusuf', 111],
-  ['Ra’d', 'Gök gürültüsü', 43], ['İbrahim', 'İbrahim', 52], ['Hicr', 'Hicr', 99],
-  ['Nahl', 'Bal arısı', 128], ['İsra', 'Gece yolculuğu', 111], ['Kevser', 'Bol nimet', 3],
+  ['Fatiha', 7], ['Bakara', 286], ['Âl-i İmran', 200], ['Nisa', 176],
+  ['Maide', 120], ['Enam', 165], ['Araf', 206], ['Enfal', 75],
+  ['Tevbe', 129], ['Yunus', 109], ['Hud', 123], ['Yusuf', 111],
+  ['Rad', 43], ['İbrahim', 52], ['Hicr', 99], ['Nahl', 128],
+  ['İsra', 111], ['Kehf', 110], ['Meryem', 98], ['Taha', 135],
+  ['Enbiya', 112], ['Hac', 78], ['Müminun', 118], ['Nur', 64],
+  ['Furkan', 77], ['Şuara', 227], ['Neml', 93], ['Kasas', 88],
+  ['Ankebut', 69], ['Rum', 60], ['Lokman', 34], ['Secde', 30],
+  ['Ahzab', 73], ['Sebe', 54], ['Fatır', 45], ['Yasin', 83],
+  ['Saffat', 182], ['Sad', 88], ['Zümer', 75], ['Mümin (Gafir)', 85],
+  ['Fussilet', 54], ['Şura', 53], ['Zuhruf', 89], ['Duhan', 59],
+  ['Casiye', 37], ['Ahkaf', 35], ['Muhammed', 38], ['Fetih', 29],
+  ['Hucurat', 18], ['Kaf', 45], ['Zariyat', 60], ['Tur', 49],
+  ['Necm', 62], ['Kamer', 55], ['Rahman', 78], ['Vakıa', 96],
+  ['Hadid', 29], ['Mücadele', 22], ['Haşr', 24], ['Mümtehine', 13],
+  ['Saf', 14], ['Cuma', 11], ['Münafikun', 11], ['Teğabün', 18],
+  ['Talak', 12], ['Tahrim', 12], ['Mülk', 30], ['Kalem', 52],
+  ['Hakka', 52], ['Mearic', 44], ['Nuh', 28], ['Cin', 28],
+  ['Müzzemmil', 20], ['Müddessir', 56], ['Kıyamet', 40], ['İnsan', 31],
+  ['Mürselat', 50], ['Nebe', 40], ['Naziat', 46], ['Abese', 42],
+  ['Tekvir', 29], ['İnfitar', 19], ['Mutaffifin', 36], ['İnşikak', 25],
+  ['Buruc', 22], ['Tarık', 17], ['Ala', 19], ['Gaşiye', 26],
+  ['Fecr', 30], ['Beled', 20], ['Şems', 15], ['Leyl', 21],
+  ['Duha', 11], ['İnşirah', 8], ['Tin', 8], ['Alak', 19],
+  ['Kadr', 5], ['Beyyine', 8], ['Zilzal', 8], ['Adiyat', 11],
+  ['Karia', 11], ['Tekasür', 8], ['Asr', 3], ['Hümeze', 9],
+  ['Fil', 5], ['Kureyş', 4], ['Maun', 7], ['Kevser', 3],
+  ['Kafirun', 6], ['Nasr', 3], ['Tebbet (Mesed)', 5], ['İhlas', 4],
+  ['Felak', 5], ['Nas', 6],
 ]
 
 function App() {
@@ -610,7 +594,7 @@ function App() {
                         >
                           <span>{number}</span>
                           <strong>{surah[0]}</strong>
-                          <small>{surah[1]}</small>
+                          <small>{surah[1]} ayet</small>
                         </button>
                       ))}
                   </div>
@@ -659,7 +643,7 @@ function App() {
             {quranMode === 'transliteration' && (
               <div className="transliteration-panel">
                 <div className="transliteration-note">
-                  Bu panelde yalnızca Latin harfli okunuş yer alır. Arapça harfleri görmek için Arapça paneline geçin. Telaffuzu doğru öğrenmek için ehil bir okuyucudan destek almanız önerilir.
+                  Surelerin okunuşu Türkçe harflerle sade biçimde gösterilir; örnek: Elhamdulillahi rabbil alemin. Doğru telaffuz için Arapça metni ve ehil bir okuyucuyu takip edin.
                 </div>
                 {surahLoading && <div className="loading-panel">Okunuş yükleniyor...</div>}
                 {!surahLoading && surahData?.ayahs?.length > 0 && surahData.ayahs.map((ayah) => (
