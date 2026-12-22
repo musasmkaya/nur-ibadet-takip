@@ -1,0 +1,10 @@
+{
+  "name": "Nur - İbadet Takip",
+  "short_name": "Nur",
+  "description": "Oruç, namaz, Kur'an ve kaza namazı takibi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfcf9",
+  "theme_color": "#1f5a49",
+  "icons": []
+}
