@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   CalendarDays,
@@ -7,9 +7,14 @@ import {
   ChevronRight,
   CircleUserRound,
   Clock3,
+  Headphones,
   MapPin,
   MoonStar,
+  Pause,
+  Play,
   Settings,
+  SkipBack,
+  SkipForward,
   Sun,
   Sunrise,
   Utensils,
@@ -30,6 +35,15 @@ const tabs = [
   { id: 'calendar', label: 'Takvim', icon: CalendarDays },
   { id: 'quran', label: 'Kur’an', icon: BookOpen },
   { id: 'kaza', label: 'Kaza', icon: Clock3 },
+]
+
+const surahs = [
+  ['Fatiha', 'Açılış', 7], ['Bakara', 'İnek', 286], ['Ali İmran', 'İmran ailesi', 200],
+  ['Nisa', 'Kadınlar', 176], ['Maide', 'Sofra', 120], ['En’am', 'Davarlı hayvanlar', 165],
+  ['A’raf', 'A’raf', 206], ['Enfal', 'Savaş ganimetleri', 75], ['Tevbe', 'Tevbe', 129],
+  ['Yunus', 'Yunus', 109], ['Hud', 'Hud', 123], ['Yusuf', 'Yusuf', 111],
+  ['Ra’d', 'Gök gürültüsü', 43], ['İbrahim', 'İbrahim', 52], ['Hicr', 'Hicr', 99],
+  ['Nahl', 'Bal arısı', 128], ['İsra', 'Gece yolculuğu', 111], ['Kevser', 'Bol nimet', 3],
 ]
 
 function App() {
@@ -53,6 +67,15 @@ function App() {
         '{"Sabah":0,"Öğle":0,"İkindi":0,"Akşam":0,"Yatsı":0}',
     )
   })
+  const [selectedSurah, setSelectedSurah] = useState(1)
+  const [quranMode, setQuranMode] = useState('read')
+  const [surahSearch, setSurahSearch] = useState('')
+  const [surahData, setSurahData] = useState(null)
+  const [surahLoading, setSurahLoading] = useState(false)
+  const [currentAyah, setCurrentAyah] = useState(1)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [reciter, setReciter] = useState('Alafasy')
+  const audioRef = useRef(null)
 
   useEffect(() => {
     localStorage.setItem('checkedPrayers', JSON.stringify(checkedPrayers))
@@ -69,6 +92,55 @@ function App() {
   useEffect(() => {
     localStorage.setItem('kaza', JSON.stringify(kaza))
   }, [kaza])
+
+  useEffect(() => {
+    let cancelled = false
+    setSurahLoading(true)
+    setSurahData(null)
+
+    fetch(`https://api.alquran.cloud/v1/surah/${selectedSurah}/editions/quran-uthmani,tr.diyanet`)
+      .then((response) => response.json())
+      .then((payload) => {
+        if (cancelled || payload.code !== 200) return
+        const arabic = payload.data?.[0]
+        const turkish = payload.data?.[1]
+        if (!arabic) return
+        setSurahData({
+          name: arabic.englishName,
+          turkishName: surahs[selectedSurah - 1]?.[0] || arabic.name,
+          ayahs: arabic.ayahs.map((ayah, index) => ({
+            number: ayah.numberInSurah,
+            arabic: ayah.text,
+            turkish: turkish?.ayahs?.[index]?.text || '',
+          })),
+        })
+        setCurrentAyah(1)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setSurahData({
+          turkishName: surahs[selectedSurah - 1]?.[0] || `Sure ${selectedSurah}`,
+          ayahs: selectedSurah === 1
+            ? [
+                { number: 1, arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', turkish: 'Rahman ve Rahim olan Allah’ın adıyla.' },
+                { number: 2, arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.' },
+                { number: 3, arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', turkish: 'O Rahman ve Rahim’dir.' },
+                { number: 4, arabic: 'مَالِكِ يَوْمِ الدِّينِ', turkish: 'Din gününün sahibidir.' },
+                { number: 5, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', turkish: 'Yalnız Sana kulluk eder ve yalnız Senden yardım dileriz.' },
+                { number: 6, arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', turkish: 'Bizi dosdoğru yola ulaştır.' },
+                { number: 7, arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', turkish: 'Nimet verdiğin kimselerin yoluna; gazaba uğramışların veya sapmışların yoluna değil.' },
+              ]
+            : [],
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setSurahLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedSurah])
 
   useEffect(() => {
     if (!navigator.geolocation) return
@@ -141,6 +213,51 @@ function App() {
     setMonthStart(
       (date) => new Date(date.getFullYear(), date.getMonth() + amount, 1),
     )
+  }
+
+  const padNumber = (number, length) => String(number).padStart(length, '0')
+
+  const audioUrl = (ayahNumber) => {
+    const folders = {
+      Alafasy: 'Alafasy_128kbps',
+      Husary: 'Husary_128kbps',
+      Ayyoub: 'Muhammad_Ayyoub_128kbps',
+    }
+    return `https://everyayah.com/data/${folders[reciter]}/${padNumber(selectedSurah, 3)}${padNumber(ayahNumber, 3)}.mp3`
+  }
+
+  const playAyah = async (ayahNumber) => {
+    setCurrentAyah(ayahNumber)
+    setIsPlaying(true)
+    if (!audioRef.current) return
+    audioRef.current.src = audioUrl(ayahNumber)
+    try {
+      await audioRef.current.play()
+    } catch {
+      setIsPlaying(false)
+    }
+  }
+
+  const togglePlayback = async () => {
+    if (!audioRef.current) return
+    if (isPlaying) {
+      audioRef.current.pause()
+      setIsPlaying(false)
+      return
+    }
+    if (!audioRef.current.src) audioRef.current.src = audioUrl(currentAyah)
+    try {
+      await audioRef.current.play()
+      setIsPlaying(true)
+    } catch {
+      setIsPlaying(false)
+    }
+  }
+
+  const changeAyah = (amount) => {
+    const total = surahData?.ayahs?.length || 7
+    const next = Math.max(1, Math.min(total, currentAyah + amount))
+    playAyah(next)
   }
 
   return (
@@ -287,22 +404,151 @@ function App() {
               <i style={{ width: `${Math.min((quranPages / 604) * 100, 100)}%` }} />
             </div>
           </section>
-          <section className="section">
-            <div className="section-title"><h2>Cüz Takibi</h2><span>30 Cüz</span></div>
-            <div className="juz-grid">
-              {Array.from({ length: 30 }, (_, index) => (
-                <button
-                  key={index}
-                  className={quranPages >= (index + 1) * 20 ? 'done' : ''}
-                  onClick={() =>
-                    setQuranPages(Math.max(0, Math.min(604, (index + 1) * 20)))
-                  }
-                >
-                  <span>{index + 1}</span>
-                  {quranPages >= (index + 1) * 20 && <Check size={11} />}
-                </button>
-              ))}
+
+          <section className="quran-reader">
+            <div className="quran-mode-tabs">
+              <button className={quranMode === 'read' ? 'active' : ''} onClick={() => setQuranMode('read')}>
+                <BookOpen size={15} /> Oku
+              </button>
+              <button className={quranMode === 'listen' ? 'active' : ''} onClick={() => setQuranMode('listen')}>
+                <Headphones size={15} /> Dinle
+              </button>
+              <button className={quranMode === 'juz' ? 'active' : ''} onClick={() => setQuranMode('juz')}>
+                <CalendarDays size={15} /> Cüz
+              </button>
             </div>
+
+            {quranMode !== 'juz' && (
+              <>
+                <label className="surah-search">
+                  <span>SURE</span>
+                  <input
+                    value={surahSearch}
+                    onChange={(event) => setSurahSearch(event.target.value)}
+                    placeholder="Sure ara..."
+                  />
+                </label>
+
+                {surahSearch && (
+                  <div className="surah-results">
+                    {surahs
+                      .map((surah, index) => ({ surah, number: index + 1 }))
+                      .filter(({ surah }) => surah[0].toLocaleLowerCase('tr').includes(surahSearch.toLocaleLowerCase('tr')))
+                      .slice(0, 6)
+                      .map(({ surah, number }) => (
+                        <button
+                          key={number}
+                          onClick={() => {
+                            setSelectedSurah(number)
+                            setSurahSearch('')
+                          }}
+                        >
+                          <span>{number}</span>
+                          <strong>{surah[0]}</strong>
+                          <small>{surah[1]}</small>
+                        </button>
+                      ))}
+                  </div>
+                )}
+
+                <div className="sure-heading">
+                  <button
+                    className="icon-button"
+                    onClick={() => setSelectedSurah((number) => Math.max(1, number - 1))}
+                    aria-label="Önceki sure"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <div>
+                    <p>{selectedSurah}. Sure</p>
+                    <h2>{surahData?.turkishName || surahs[selectedSurah - 1]?.[0]}</h2>
+                  </div>
+                  <button
+                    className="icon-button"
+                    onClick={() => setSelectedSurah((number) => Math.min(surahs.length, number + 1))}
+                    aria-label="Sonraki sure"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              </>
+            )}
+
+            {quranMode === 'read' && (
+              <div className="ayat-list">
+                {surahLoading && <div className="loading-panel">Sure yükleniyor...</div>}
+                {!surahLoading && surahData?.ayahs?.map((ayah) => (
+                  <article
+                    className={currentAyah === ayah.number ? 'ayat active' : 'ayat'}
+                    key={ayah.number}
+                    onClick={() => setCurrentAyah(ayah.number)}
+                  >
+                    <div className="ayah-number">{ayah.number}</div>
+                    <p className="arabic">{ayah.arabic}</p>
+                    {ayah.turkish && <p className="turkish">{ayah.turkish}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {quranMode === 'listen' && (
+              <div className="listen-panel">
+                <div className="now-playing">
+                  <div className="disc"><MoonStar size={30} /></div>
+                  <p>{selectedSurah}. Sure · {surahData?.turkishName || surahs[selectedSurah - 1]?.[0]}</p>
+                  <h2>{currentAyah}. Ayet</h2>
+                </div>
+                <label className="reciter-select">
+                  Okuyucu
+                  <select value={reciter} onChange={(event) => setReciter(event.target.value)}>
+                    <option value="Alafasy">Mişari Raşid el-Afasy</option>
+                    <option value="Husary">Mahmud Halil el-Husari</option>
+                    <option value="Ayyoub">Muhammed Eyyub</option>
+                  </select>
+                </label>
+                <div className="audio-controls">
+                  <button onClick={() => changeAyah(-1)} aria-label="Önceki ayet"><SkipBack size={20} /></button>
+                  <button className="play-button" onClick={togglePlayback} aria-label={isPlaying ? 'Duraklat' : 'Oynat'}>
+                    {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+                  </button>
+                  <button onClick={() => changeAyah(1)} aria-label="Sonraki ayet"><SkipForward size={20} /></button>
+                </div>
+                <input
+                  className="ayah-slider"
+                  type="range"
+                  min="1"
+                  max={surahData?.ayahs?.length || 7}
+                  value={currentAyah}
+                  onChange={(event) => playAyah(Number(event.target.value))}
+                />
+                <audio
+                  ref={audioRef}
+                  onEnded={() => changeAyah(1)}
+                  onPause={() => setIsPlaying(false)}
+                  onPlay={() => setIsPlaying(true)}
+                />
+              </div>
+            )}
+
+            {quranMode === 'juz' && (
+              <div className="juz-panel">
+                <div className="section-title"><h2>Cüz Takibi</h2><span>30 Cüz</span></div>
+                <div className="juz-grid">
+                  {Array.from({ length: 30 }, (_, index) => (
+                    <button
+                      key={index}
+                      className={quranPages >= (index + 1) * 20 ? 'done' : ''}
+                      onClick={() =>
+                        setQuranPages(Math.max(0, Math.min(604, (index + 1) * 20)))
+                      }
+                    >
+                      <span>{index + 1}</span>
+                      {quranPages >= (index + 1) * 20 && <Check size={11} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         </div>
       )}
